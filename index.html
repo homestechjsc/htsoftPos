@@ -249,6 +249,12 @@
                                         </div>
                                     </template>
 
+                                    <!-- Tag nhiều mức giá góc trái -->
+                                    <template x-if="item.hasVariants && item.variants && item.variants.length > 0">
+                                        <span class="absolute top-1.5 left-1.5 text-[8.5px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-500 text-white shadow-sm tracking-wider"
+                                            x-text="item.variants.length + ' giá'"></span>
+                                    </template>
+
                                     <!-- Tag Danh Mục góc phải -->
                                     <span class="absolute top-1.5 right-1.5 text-[8.5px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-900/70 text-white backdrop-blur-[2px] shadow-sm tracking-wider" 
                                         x-text="item.category"></span>
@@ -261,7 +267,9 @@
                                         x-text="item.name"></span>
 
                                     <span class="text-xs font-black text-[#0072bc] whitespace-nowrap" 
-                                        x-text="Number(item.price || 0).toLocaleString() + 'đ'"></span>
+                                        x-text="(item.hasVariants && item.variants && item.variants.length > 0)
+                                            ? ('Từ ' + Math.min(...item.variants.map(v => Number(v.price || 0))).toLocaleString() + 'đ')
+                                            : (Number(item.price || 0).toLocaleString() + 'đ')"></span>
                                 </div>
                                 
                             </div>
@@ -525,7 +533,19 @@
                             <td class="p-2.5 font-bold text-slate-800" x-text="m.name"></td>
                             <td class="p-2.5 text-slate-600"><span class="px-2 py-0.5 rounded bg-slate-100 border text-slate-700" x-text="m.category"></span></td>
                             <td class="p-2.5 text-center font-bold text-slate-700" x-text="m.unit || 'ly'"></td>
-                            <td class="p-2.5 text-[#0072bc] font-black" x-text="m.price.toLocaleString() + 'đ'"></td>
+                            <td class="p-2.5 text-[#0072bc] font-black">
+                                <template x-if="m.hasVariants && m.variants && m.variants.length > 0">
+                                    <div class="space-y-0.5">
+                                        <span class="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold"
+                                            x-text="m.variants.length + ' mức giá'"></span>
+                                        <div class="text-[11px] font-black text-[#0072bc]"
+                                            x-text="Math.min(...m.variants.map(v => Number(v.price || 0))).toLocaleString() + 'đ - ' + Math.max(...m.variants.map(v => Number(v.price || 0))).toLocaleString() + 'đ'"></div>
+                                    </div>
+                                </template>
+                                <template x-if="!m.hasVariants || !m.variants || m.variants.length === 0">
+                                    <span x-text="Number(m.price || 0).toLocaleString() + 'đ'"></span>
+                                </template>
+                            </td>
                             <td class="p-2.5 text-slate-500">
                                 <template x-if="m.recipeList && m.recipeList.length > 0">
                                     <span class="bg-blue-50 text-[#0072bc] px-2 py-0.5 rounded text-[11px] font-semibold" x-text="m.recipeList.length + ' NVL'"></span>
@@ -1924,9 +1944,42 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Giá bán (VNĐ)</label>
-                    <input type="number" x-model="menuForm.price" class="w-full px-3 py-2 bg-slate-50 border rounded text-xs font-bold text-[#0072bc]">
+                    <input type="number" x-model="menuForm.price" :disabled="menuForm.hasVariants"
+                        :class="menuForm.hasVariants ? 'opacity-50 cursor-not-allowed bg-slate-200' : 'bg-slate-50'"
+                        class="w-full px-3 py-2 border rounded text-xs font-bold text-[#0072bc]">
                 </div>
             </div>
+
+            <!-- CẤU HÌNH NHIỀU MỨC GIÁ / SIZE -->
+            <div class="border-t pt-2 space-y-2">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                    <input type="checkbox" x-model="menuForm.hasVariants" class="w-4 h-4 rounded text-[#0072bc]">
+                    <span class="text-xs font-bold text-slate-700">Món có nhiều mức giá / Size (M, L, Nóng, Đá...)</span>
+                </label>
+
+                <template x-if="menuForm.hasVariants">
+                    <div class="bg-blue-50/50 border border-blue-200 rounded-lg p-2.5 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[11px] font-bold text-[#0072bc]">Danh sách mức giá</span>
+                            <button type="button" @click="addVariantRow()" class="px-2 py-0.5 bg-[#0072bc] hover:bg-blue-700 text-white rounded text-[11px] font-bold transition">
+                                + Thêm mức giá
+                            </button>
+                        </div>
+                        <div class="space-y-1.5 max-h-36 overflow-y-auto cukcuk-scroll">
+                            <template x-for="(v, vIdx) in menuForm.variants" :key="vIdx">
+                                <div class="flex items-center gap-1.5 bg-white p-1.5 rounded border border-slate-200 text-xs">
+                                    <input type="text" x-model="v.label" placeholder="Tên (VD: Size M, Ly lớn...)" class="flex-1 px-2 py-1 bg-slate-50 border rounded text-xs font-semibold">
+                                    <input type="number" x-model.number="v.price" min="0" placeholder="Giá (VNĐ)" class="w-24 px-2 py-1 bg-slate-50 border rounded text-xs font-bold text-right text-[#0072bc]">
+                                    <button type="button" @click="removeVariantRow(vIdx)" class="text-red-500 hover:text-red-700 px-1" title="Xóa mức giá">
+                                        <i class="fa-solid fa-trash text-[11px]"></i>
+                                    </button>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
             <div class="border-t pt-2 space-y-2">
                 <div class="flex justify-between items-center">
                     <label class="text-xs font-bold text-slate-700">Định lượng Kho NVL</label>
@@ -3185,8 +3238,8 @@
                 <button type="button" @click="itemNoteText = ''; saveItemNote()" class="px-3.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl">
                     Xóa ghi chú
                 </button>
-                <button type="button" @click="showItemNoteModal = false" class="px-3.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-xl">
-                    Đóng
+                <button type="button" @click="showItemNoteModal = false" class="px-4 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-xl">
+                    Hủy
                 </button>
                 <button type="button" @click="saveItemNote()" class="px-5 py-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white rounded-xl shadow">
                     Lưu ghi chú
@@ -3195,81 +3248,40 @@
         </div>
     </div>
 
-    <!-- POPUP CẢNH BÁO BẢN QUYỀN SẮP HẾT HẠN -->
-    <div x-show="currentUser && showExpiryAlertModal" style="display: none;"
-         class="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4">
-        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-amber-200">
-            <div class="bg-amber-500 p-5 text-slate-950 flex items-center gap-3">
-                <div class="w-12 h-12 rounded-2xl bg-slate-900/10 flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-clock text-2xl"></i>
-                </div>
-                <div>
-                    <h3 class="font-black text-base uppercase">Bản quyền sắp hết hạn</h3>
-                    <p class="text-xs font-bold opacity-85" x-text="'Mã quán: ' + (licenseInfo?.code || tenantId).toUpperCase()"></p>
-                </div>
+    <!-- MODAL CHỌN MỨC GIÁ / SIZE KHI BẤM MÓN NHIỀU GIÁ -->
+    <div x-show="showVariantModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" style="display: none;">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b flex justify-between items-center bg-slate-50">
+                <h3 class="font-bold text-slate-800 text-sm">
+                    <i class="fa-solid fa-layer-group text-[#0072bc] mr-1.5"></i>
+                    Chọn mức giá: <span class="text-[#0072bc]" x-text="selectingVariantItem ? selectingVariantItem.name : ''"></span>
+                </h3>
+                <button type="button" @click="showVariantModal = false" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
             </div>
-            <div class="p-5 space-y-3 text-xs text-slate-700">
-                <p>
-                    Gói bản quyền <strong>HTSOFT POS</strong> của quán sẽ hết hạn vào ngày
-                    <strong class="text-rose-600" x-text="licenseExpiryDateText"></strong>
-                    (còn <strong class="text-amber-600" x-text="licenseDaysLeft"></strong> ngày).
-                </p>
-                <p class="text-slate-500">
-                    Vui lòng gia hạn sớm để tránh gián đoạn bán hàng và đồng bộ dữ liệu.
-                </p>
-                <div class="flex gap-2 pt-2">
-                    <button type="button" @click="dismissExpiryWarning()"
-                            class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition">
-                        Đã hiểu, dùng tiếp
-                    </button>
-                    <button type="button" @click="requestLicenseRenewal()"
-                            class="flex-1 py-2.5 bg-[#0072bc] hover:bg-blue-700 text-white rounded-xl font-black transition flex items-center justify-center gap-1.5 shadow">
-                        <i class="fa-solid fa-copy"></i> Yêu cầu gia hạn
-                    </button>
-                </div>
+
+            <div class="p-4 space-y-2 max-h-80 overflow-y-auto cukcuk-scroll">
+                <template x-if="selectingVariantItem && selectingVariantItem.variants">
+                    <template x-for="(v, vIdx) in selectingVariantItem.variants" :key="vIdx">
+                        <button type="button" @click="confirmAddVariant(selectingVariantItem, v)"
+                            class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-[#0072bc] hover:bg-blue-50 transition text-left group">
+                            <span class="font-bold text-xs text-slate-800 group-hover:text-[#0072bc]" x-text="v.label"></span>
+                            <span class="font-black text-sm text-[#0072bc]" x-text="Number(v.price || 0).toLocaleString() + 'đ'"></span>
+                        </button>
+                    </template>
+                </template>
+            </div>
+
+            <div class="px-5 py-3 bg-slate-50 border-t flex justify-end">
+                <button type="button" @click="showVariantModal = false" class="px-4 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-xl">
+                    Đóng
+                </button>
             </div>
         </div>
     </div>
 
-    <!-- MÀN HÌNH KHÓA BẢN QUYỀN KHI HẾT HẠN / BỊ KHÓA -->
-    <div x-show="currentUser && (licenseStatus === 'expired' || licenseStatus === 'locked')" style="display: none;"
-         class="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/90 backdrop-blur-md p-4 select-none">
-        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-rose-200 text-center">
-            <div class="bg-rose-600 p-6 text-white">
-                <div class="w-16 h-16 bg-white/15 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-white/20">
-                    <i class="fa-solid fa-lock text-3xl text-amber-300"></i>
-                </div>
-                <h2 class="text-lg font-black uppercase tracking-wide"
-                    x-text="licenseStatus === 'expired' ? 'Bản quyền đã hết hạn' : 'Tài khoản đã bị khóa'"></h2>
-                <p class="text-xs text-rose-100 mt-1" x-text="'Mã cửa hàng: ' + (licenseInfo?.code || tenantId).toUpperCase()"></p>
-            </div>
-            <div class="p-6 space-y-4 text-xs text-slate-700">
-                <p x-show="licenseStatus === 'expired'">
-                    Bản quyền sử dụng phần mềm của quán đã hết hạn ngày
-                    <strong class="text-rose-600" x-text="licenseExpiryDateText"></strong>.
-                    Vui lòng liên hệ hỗ trợ để gia hạn và mở khóa ngay.
-                </p>
-                <p x-show="licenseStatus === 'locked'">
-                    Mã cửa hàng này hiện đang bị tạm khóa hoặc chưa được kích hoạt trên hệ thống.
-                </p>
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px]">
-                    Hotline / Zalo hỗ trợ gia hạn: <strong class="text-[#0072bc] text-sm">0972.023.222</strong>
-                </div>
-                <div class="flex flex-col gap-2">
-                    <button type="button" @click="requestLicenseRenewal()"
-                            class="w-full py-3 bg-[#0072bc] hover:bg-blue-700 text-white rounded-xl font-black uppercase tracking-wider transition flex items-center justify-center gap-2 shadow">
-                        <i class="fa-solid fa-copy"></i> Sao chép thông tin gia hạn
-                    </button>
-                    <button type="button" @click="logout()"
-                            class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition">
-                        Đổi mã cửa hàng / Đăng xuất
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- File script logic -->
+    <!-- Nhúng logic JS tách riêng -->
     <script src="admin.js"></script>
 </body>
 </html>
