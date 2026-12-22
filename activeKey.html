@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Bản Quyền - HOMESCOFFEE POS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen" x-data="licenseApp()" x-init="init()">
+
+    <!-- HEADER -->
+    <header class="bg-[#0072bc] text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center text-amber-300 text-lg">
+                    <i class="fa-solid fa-key"></i>
+                </div>
+                <div>
+                    <h1 class="font-black text-base tracking-wide">HOMESCOFFEE POS - LICENSE MANAGER</h1>
+                    <p class="text-[11px] text-blue-100">Hệ thống cấp & quản lý Key đa khách hàng (Multi-tenant)</p>
+                </div>
+            </div>
+            <button @click="openCreateModal()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-black shadow flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-plus"></i> Tạo Key Mới
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="max-w-7xl mx-auto px-4 py-6 space-y-5">
+        
+        <!-- THỐNG KÊ NHANH -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="bg-white p-4 rounded-2xl border shadow-sm">
+                <p class="text-[11px] font-bold text-slate-400 uppercase">Tổng số Key</p>
+                <p class="text-2xl font-black text-slate-800 mt-1" x-text="licenses.length"></p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border shadow-sm">
+                <p class="text-[11px] font-bold text-emerald-600 uppercase">Đang hoạt động</p>
+                <p class="text-2xl font-black text-emerald-600 mt-1" x-text="licenses.filter(l => l.status === 'active' && l.expiredAt > Date.now()).length"></p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border shadow-sm">
+                <p class="text-[11px] font-bold text-amber-600 uppercase">Sắp hết hạn (&lt;15 ngày)</p>
+                <p class="text-2xl font-black text-amber-600 mt-1" x-text="licenses.filter(l => l.status === 'active' && l.expiredAt > Date.now() && (l.expiredAt - Date.now()) < 15*86400000).length"></p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border shadow-sm">
+                <p class="text-[11px] font-bold text-rose-600 uppercase">Hết hạn / Bị khóa</p>
+                <p class="text-2xl font-black text-rose-600 mt-1" x-text="licenses.filter(l => l.status !== 'active' || l.expiredAt <= Date.now()).length"></p>
+            </div>
+        </div>
+
+        <!-- BỘ LỌC -->
+        <div class="bg-white p-3.5 rounded-2xl border shadow-sm flex flex-wrap gap-3 items-center justify-between">
+            <div class="flex-1 min-w-[200px] relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-slate-400 text-xs"></i>
+                <input type="text" x-model="search" placeholder="Tìm theo mã key, tên quán, SĐT, ghi chú..."
+                    class="w-full pl-9 pr-3.5 py-2 bg-slate-50 border rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0072bc]">
+            </div>
+            <select x-model="filterStatus" class="px-3 py-2 bg-slate-50 border rounded-xl text-xs font-bold focus:outline-none focus:border-[#0072bc]">
+                <option value="all">Tất cả trạng thái</option>
+                <option value="active">Đang hoạt động</option>
+                <option value="expiring">Sắp hết hạn (&lt;15 ngày)</option>
+                <option value="expired">Đã hết hạn</option>
+                <option value="locked">Đang bị khóa</option>
+            </select>
+        </div>
+
+        <!-- BẢNG DANH SÁCH KEY -->
+        <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 border-b text-[11px] uppercase text-slate-500 font-bold">
+                    <tr>
+                        <th class="px-4 py-3">Mã Key / Node</th>
+                        <th class="px-4 py-3">Tên Quán / Gói</th>
+                        <th class="px-4 py-3">SĐT / Ghi Chú</th>
+                        <th class="px-4 py-3">Hạn Sử Dụng</th>
+                        <th class="px-4 py-3">Trạng Thái</th>
+                        <th class="px-4 py-3 text-right">Thao Tác</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    <template x-if="filteredLicenses.length === 0">
+                        <tr>
+                            <td colspan="6" class="text-center py-8 text-slate-400">Chưa có key nào phù hợp.</td>
+                        </tr>
+                    </template>
+                    <template x-for="item in filteredLicenses" :key="item.code">
+                        <tr class="hover:bg-slate-50/70 transition">
+                            <td class="px-4 py-3">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-mono font-black text-sm text-[#0072bc]" x-text="item.code"></span>
+                                    <button @click="copyKeyInfo(item)" title="Copy thông tin gửi khách" class="text-slate-400 hover:text-[#0072bc] transition">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+                                <p class="text-[10px] text-slate-400 font-mono" x-text="'Node: /' + (item.tenantId || item.code.toLowerCase())"></p>
+                            </td>
+                            <td class="px-4 py-3">
+                                <p class="font-bold text-slate-800" x-text="item.storeName || 'Chưa đặt tên'"></p>
+                                <span class="inline-block mt-0.5 px-1.5 py-0.5 bg-blue-50 text-[#0072bc] rounded text-[10px] font-bold" x-text="item.plan || 'Tiêu chuẩn'"></span>
+                            </td>
+                            <td class="px-4 py-3 text-slate-600">
+                                <p class="font-semibold" x-text="item.phone || '-'"></p>
+                                <p class="text-[10px] text-slate-400 truncate max-w-[160px]" x-text="item.note || ''"></p>
+                            </td>
+                            <td class="px-4 py-3">
+                                <p class="font-bold" :class="item.expiredAt <= Date.now() ? 'text-rose-600' : 'text-slate-700'" x-text="formatDate(item.expiredAt)"></p>
+                                <p class="text-[10px]" :class="getDaysLeftColor(item.expiredAt)" x-text="getDaysLeftText(item.expiredAt)"></p>
+                            </td>
+                            <td class="px-4 py-3">
+                                <template x-if="item.status === 'active' && item.expiredAt > Date.now()">
+                                    <span class="px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black">Hoạt động</span>
+                                </template>
+                                <template x-if="item.status !== 'active'">
+                                    <span class="px-2 py-1 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">Đã khóa</span>
+                                </template>
+                                <template x-if="item.status === 'active' && item.expiredAt <= Date.now()">
+                                    <span class="px-2 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">Hết hạn</span>
+                                </template>
+                            </td>
+                            <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                                <button @click="extendLicense(item, 30)" title="Gia hạn 1 tháng" class="px-2 py-1 bg-blue-50 text-[#0072bc] rounded-lg font-bold hover:bg-blue-100">+1T</button>
+                                <button @click="extendLicense(item, 180)" title="Gia hạn 6 tháng" class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded-lg font-bold hover:bg-indigo-100">+6T</button>
+                                <button @click="extendLicense(item, 365)" title="Gia hạn 1 năm" class="px-2 py-1 bg-emerald-50 text-emerald-700 rounded-lg font-bold hover:bg-emerald-100">+1N</button>
+                                <button @click="toggleLock(item)" class="px-2 py-1 rounded-lg font-bold"
+                                    :class="item.status === 'active' ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'"
+                                    x-text="item.status === 'active' ? 'Khóa' : 'Mở'"></button>
+                                <button @click="editLicense(item)" title="Sửa" class="px-2 py-1 bg-slate-100 text-slate-700 rounded-lg font-bold hover:bg-slate-200"><i class="fa-solid fa-pen"></i></button>
+                                <button @click="deleteLicense(item)" title="Xóa" class="px-2 py-1 bg-rose-50 text-rose-600 rounded-lg font-bold hover:bg-rose-100"><i class="fa-solid fa-trash"></i></button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- TOAST THÔNG BÁO -->
+    <div x-show="toastMsg" x-transition style="display: none;"
+        class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span x-text="toastMsg"></span>
+    </div>
+
+    <!-- MODAL TẠO / SỬA KEY -->
+    <div x-show="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" style="display: none;">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4 text-xs">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-black text-sm text-slate-800" x-text="isEditing ? 'Cập Nhật Bản Quyền' : 'Tạo Key Khách Hàng Mới'"></h3>
+                <button @click="showModal = false" class="text-slate-400 p-1"><i class="fa-solid fa-xmark text-base"></i></button>
+            </div>
+
+            <form @submit.prevent="saveLicense()" class="space-y-3">
+                <div>
+                    <label class="block font-bold text-slate-600 mb-1">Mã Khách Hàng / Key (*)</label>
+                    <input type="text" x-model="form.code" :disabled="isEditing" placeholder="VD: KH0001, DEMO01..." required
+                        class="w-full px-3 py-2 bg-slate-50 border rounded-xl font-mono font-black uppercase text-[#0072bc] disabled:opacity-60">
+                    <p class="text-[10px] text-slate-400 mt-0.5">Không dùng dấu cách hoặc ký tự . # $ [ ]</p>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-600 mb-1">Tên Cửa Hàng / Quán (*)</label>
+                    <input type="text" x-model="form.storeName" placeholder="VD: Nexa Coffee Đà Lạt" required
+                        class="w-full px-3 py-2 bg-slate-50 border rounded-xl font-bold">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Số điện thoại</label>
+                        <input type="text" x-model="form.phone" placeholder="0906..."
+                            class="w-full px-3 py-2 bg-slate-50 border rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Gói dịch vụ</label>
+                        <select x-model="form.plan" @change="applyPlanDuration()" class="w-full px-3 py-2 bg-slate-50 border rounded-xl font-bold">
+                            <option value="Dùng thử (14 ngày)">Dùng thử (14 ngày)</option>
+                            <option value="1 Tháng">1 Tháng</option>
+                            <option value="6 Tháng">6 Tháng</option>
+                            <option value="1 Năm">1 Năm</option>
+                            <option value="Vĩnh viễn">Vĩnh viễn</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Số user tối đa</label>
+                        <input type="number" x-model.number="form.maxUsers" min="1"
+                            class="w-full px-3 py-2 bg-slate-50 border rounded-xl font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Ngày hết hạn (*)</label>
+                        <input type="date" x-model="form.expiredDateStr" required
+                            class="w-full px-3 py-2 bg-slate-50 border rounded-xl font-bold">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Trạng thái</label>
+                        <select x-model="form.status" class="w-full px-3 py-2 bg-slate-50 border rounded-xl font-bold">
+                            <option value="active">Đang hoạt động</option>
+                            <option value="locked">Khóa tạm thời</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Ghi chú nội bộ</label>
+                        <input type="text" x-model="form.note" placeholder="VD: Đã thu tiền..."
+                            class="w-full px-3 py-2 bg-slate-50 border rounded-xl">
+                    </div>
+                </div>
+                <template x-if="!isEditing">
+                    <label class="flex items-center gap-2 bg-blue-50 p-2.5 rounded-xl border border-blue-100 cursor-pointer">
+                        <input type="checkbox" x-model="form.initSampleData" class="rounded text-[#0072bc]">
+                        <span class="font-bold text-blue-900">Tự động khởi tạo dữ liệu mẫu (Tài khoản admin/1234, bàn & cài đặt)</span>
+                    </label>
+                </template>
+                <div class="flex gap-2 pt-2 border-t">
+                    <button type="button" @click="showModal = false" class="flex-1 py-2.5 bg-slate-100 rounded-xl font-bold text-slate-600">Hủy</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-[#0072bc] text-white rounded-xl font-black shadow">Lưu License</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // CẤU HÌNH FIREBASE CỦA DỰ ÁN HOMESCOFFEE POS (Anh thay bằng config thật)
+        const firebaseConfig = {
+    apiKey: "AIzaSyBRBmBrITpu5HSUdrpSpOuRGlTyC_7cgK0",
+    authDomain: "db-homespos.firebaseapp.com",
+    databaseURL: "https://db-homespos-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "db-homespos",
+    storageBucket: "db-homespos.firebasestorage.app",
+    messagingSenderId: "667720631249",
+    appId: "1:667720631249:web:c7156246920339a4c3d6f0",
+    measurementId: "G-RZR59RB9XQ"
+};
+
+if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+}
+const db = firebase.database();
+
+        function licenseApp() {
+            return {
+                licenses: [],
+                search: '',
+                filterStatus: 'all',
+                showModal: false,
+                isEditing: false,
+                toastMsg: '',
+                form: {
+                    code: '',
+                    storeName: '',
+                    phone: '',
+                    plan: '1 Năm',
+                    maxUsers: 10,
+                    expiredDateStr: '',
+                    status: 'active',
+                    note: '',
+                    initSampleData: true
+                },
+
+                init() {
+                    db.ref('licenses').on('value', snap => {
+                        const data = snap.val() || {};
+                        this.licenses = Object.keys(data).map(key => ({
+                            code: key.toUpperCase(),
+                            ...data[key]
+                        })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    });
+                },
+
+                showToast(msg) {
+                    this.toastMsg = msg;
+                    setTimeout(() => { this.toastMsg = ''; }, 2500);
+                },
+
+                get filteredLicenses() {
+                    const q = this.search.trim().toLowerCase();
+                    const now = Date.now();
+                    return this.licenses.filter(l => {
+                        const matchText = !q ||
+                            l.code.toLowerCase().includes(q) ||
+                            (l.storeName || '').toLowerCase().includes(q) ||
+                            (l.phone || '').toLowerCase().includes(q) ||
+                            (l.note || '').toLowerCase().includes(q);
+                        if (!matchText) return false;
+                        if (this.filterStatus === 'active') return l.status === 'active' && l.expiredAt > now;
+                        if (this.filterStatus === 'expiring') return l.status === 'active' && l.expiredAt > now && (l.expiredAt - now) < 15 * 86400000;
+                        if (this.filterStatus === 'expired') return l.status === 'active' && l.expiredAt <= now;
+                        if (this.filterStatus === 'locked') return l.status !== 'active';
+                        return true;
+                    });
+                },
+
+                openCreateModal() {
+                    this.isEditing = false;
+                    const d = new Date();
+                    d.setDate(d.getDate() + 365);
+                    this.form = {
+                        code: '',
+                        storeName: '',
+                        phone: '',
+                        plan: '1 Năm',
+                        maxUsers: 10,
+                        expiredDateStr: d.toISOString().split('T')[0],
+                        status: 'active',
+                        note: '',
+                        initSampleData: true
+                    };
+                    this.showModal = true;
+                },
+
+                applyPlanDuration() {
+                    if (this.isEditing) return;
+                    const d = new Date();
+                    if (this.form.plan.includes('14')) d.setDate(d.getDate() + 14);
+                    else if (this.form.plan === '1 Tháng') d.setDate(d.getDate() + 30);
+                    else if (this.form.plan === '6 Tháng') d.setDate(d.getDate() + 180);
+                    else if (this.form.plan === '1 Năm') d.setDate(d.getDate() + 365);
+                    else if (this.form.plan === 'Vĩnh viễn') d.setFullYear(d.getFullYear() + 50);
+                    this.form.expiredDateStr = d.toISOString().split('T')[0];
+                },
+
+                editLicense(item) {
+                    this.isEditing = true;
+                    const d = new Date(item.expiredAt || Date.now());
+                    this.form = {
+                        code: item.code,
+                        storeName: item.storeName || '',
+                        phone: item.phone || '',
+                        plan: item.plan || '1 Năm',
+                        maxUsers: item.maxUsers || 10,
+                        expiredDateStr: d.toISOString().split('T')[0],
+                        status: item.status || 'active',
+                        note: item.note || '',
+                        initSampleData: false
+                    };
+                    this.showModal = true;
+                },
+
+                async saveLicense() {
+                    const cleanCode = (this.form.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+                    if (!cleanCode) {
+                        alert('Mã khách hàng không hợp lệ!');
+                        return;
+                    }
+                    const tenantId = cleanCode.toLowerCase();
+                    const expDate = new Date(this.form.expiredDateStr + 'T23:59:59').getTime();
+                    const payload = {
+                        tenantId: tenantId,
+                        storeName: this.form.storeName.trim(),
+                        phone: (this.form.phone || '').trim(),
+                        plan: this.form.plan,
+                        maxUsers: Number(this.form.maxUsers || 10),
+                        status: this.form.status,
+                        note: (this.form.note || '').trim(),
+                        expiredAt: expDate,
+                        updatedAt: Date.now()
+                    };
+                    if (!this.isEditing) payload.createdAt = Date.now();
+
+                    await db.ref('licenses/' + cleanCode).update(payload);
+
+                    // Khởi tạo dữ liệu mẫu trên node chữ thường khớp admin.js
+                    if (!this.isEditing && this.form.initSampleData) {
+                        await db.ref(`${tenantId}/settings`).update({
+                            storeName: this.form.storeName.trim(),
+                            phone: (this.form.phone || '').trim(),
+                            address: '',
+                            showQrPayment: false
+                        });
+                        await db.ref(`${tenantId}/staff/admin`).update({
+                            name: 'Quản lý',
+                            username: 'admin',
+                            pin: '1234',
+                            role: 'Quản lý'
+                        });
+                        await db.ref(`${tenantId}/tables/b1`).update({
+                            name: 'Bàn 1',
+                            area: 'Trong nhà',
+                            status: 'empty'
+                        });
+                    }
+
+                    this.showModal = false;
+                    this.showToast(this.isEditing ? `Đã cập nhật key ${cleanCode}` : `Đã tạo key ${cleanCode}`);
+                },
+
+                async extendLicense(item, days) {
+                    const base = item.expiredAt > Date.now() ? item.expiredAt : Date.now();
+                    const newExp = base + days * 86400000;
+                    await db.ref('licenses/' + item.code).update({
+                        expiredAt: newExp,
+                        status: 'active',
+                        updatedAt: Date.now()
+                    });
+                    this.showToast(`Đã gia hạn +${days} ngày cho ${item.code}`);
+                },
+
+                async toggleLock(item) {
+                    const next = item.status === 'active' ? 'locked' : 'active';
+                    await db.ref('licenses/' + item.code).update({ status: next, updatedAt: Date.now() });
+                    this.showToast(next === 'locked' ? `Đã khóa key ${item.code}` : `Đã mở khóa key ${item.code}`);
+                },
+
+                async deleteLicense(item) {
+                    if (confirm(`Xóa key ${item.code}? (Dữ liệu bán hàng tại /${item.tenantId || item.code.toLowerCase()} vẫn được giữ an toàn để tránh mất mát)`)) {
+                        await db.ref('licenses/' + item.code).remove();
+                        this.showToast(`Đã xóa key ${item.code}`);
+                    }
+                },
+
+                copyKeyInfo(item) {
+                    const text = [
+                        `🔑 THÔNG TIN KÍCH HOẠT HOMESCOFFEE POS`,
+                        `• Quán: ${item.storeName || '-'}`,
+                        `• Mã kích hoạt (Key): ${item.code}`,
+                        `• Tài khoản quản lý: admin`,
+                        `• Mật khẩu/PIN mặc định: 1234`,
+                        `• Hạn sử dụng: ${this.formatDate(item.expiredAt)}`,
+                        `• Gói: ${item.plan || 'Tiêu chuẩn'}`
+                    ].join('\n');
+                    navigator.clipboard.writeText(text).then(() => {
+                        this.showToast(`Đã copy thông tin key ${item.code}`);
+                    });
+                },
+
+                formatDate(ts) {
+                    if (!ts) return '-';
+                    return new Date(ts).toLocaleDateString('vi-VN');
+                },
+
+                getDaysLeftText(ts) {
+                    if (!ts) return '';
+                    const diff = Math.ceil((ts - Date.now()) / 86400000);
+                    if (diff < 0) return `Đã quá hạn ${Math.abs(diff)} ngày`;
+                    if (diff === 0) return 'Hết hạn hôm nay';
+                    return `Còn ${diff} ngày`;
+                },
+
+                getDaysLeftColor(ts) {
+                    if (!ts) return 'text-slate-400';
+                    const diff = Math.ceil((ts - Date.now()) / 86400000);
+                    if (diff < 0) return 'text-rose-500 font-bold';
+                    if (diff <= 15) return 'text-amber-600 font-bold';
+                    return 'text-slate-400';
+                }
+            };
+        }
+    </script>
+</body>
+</html>
