@@ -1,6 +1,6 @@
 {
   "name": "HTSOFT POS",
-  "short_name": "Order POS",
+  "short_name": "HTSOFT POS",
   "description": "Ứng dụng gọi món phục vụ bàn HTSOFT POS",
   "start_url": "mobileapp.html",
   "display": "standalone",
