@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTSOFT POS - Phần Mềm Quản Lý Quán Cafe, Nhà Hàng Chuyên Nghiệp</title>
+    <meta name="description" content="HTSOFT POS - Giải pháp quản lý bán hàng F&B đa nền tảng (PC & Mobile PWA), đồng bộ thời gian thực, QR gọi món, VietQR tự động, sổ quỹ và báo cáo chuyên sâu.">
+    <link rel="icon" type="image/png" href="https://homestechjsc.vn/wp-content/uploads/2026/12/htsoftPos.png">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .gradient-hero {
+            background: linear-gradient(135deg, #005b96 0%, #0072bc 45%, #0ea5e9 100%);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased" x-data="landingApp()">
+
+    <!-- ================= NAVBAR ================= -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <a href="#" class="flex items-center gap-3">
+                <img src="https://homestechjsc.vn/wp-content/uploads/2026/12/htsoftPos.png"
+                     alt="HTSOFT POS"
+                     class="w-14 h-14 rounded-2xl object-cover shadow-md bg-white flex-shrink-0">
+                <div>
+                    <span class="font-black text-xl text-[#0072bc] tracking-tight block leading-tight">HTSOFT POS</span>
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">by HOMESTECH JSC</span>
+                </div>
+            </a>
+
+            <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">
+                <a href="#tinh-nang" class="hover:text-[#0072bc] transition">Tính năng</a>
+                <a href="#bang-gia" class="hover:text-[#0072bc] transition">Bảng giá</a>
+                <a href="#quy-trinh" class="hover:text-[#0072bc] transition">Lợi ích</a>
+                <a href="#lien-he" class="hover:text-[#0072bc] transition">Liên hệ</a>
+            </nav>
+
+            <div class="flex items-center gap-3">
+                <a href="tel:0906255788" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-[#0072bc]">
+                    <i class="fa-solid fa-phone text-[#0072bc]"></i> 0906.255.788
+                </a>
+                <a href="#lien-he" class="px-4 py-2.5 bg-[#0072bc] hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-md shadow-blue-600/20 transition">
+                    Dùng thử miễn phí
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= HERO SECTION ================= -->
+    <section class="gradient-hero text-white relative overflow-hidden">
+        <div class="absolute inset-0 opacity-10 pointer-events-none">
+            <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white blur-3xl"></div>
+            <div class="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-cyan-200 blur-3xl"></div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 relative z-10 grid lg:grid-cols-12 gap-10 items-center">
+            <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-xs font-bold text-blue-50">
+                    <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+                    Giải pháp POS F&B Cloud • Đồng bộ Real-time 100%
+                </div>
+
+                <h1 class="text-3xl sm:text-5xl font-black leading-tight tracking-tight">
+                    Quản lý quán Cafe & Nhà hàng <span class="text-amber-300">tinh gọn, chính xác</span> trên mọi thiết bị
+                </h1>
+
+                <p class="text-blue-100 text-sm sm:text-base max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                    HTSOFT POS giúp bạn kiểm soát order tại bàn, khách tự gọi món qua QR, thanh toán VietQR tự động, quản lý ca, sổ quỹ thu chi và xem báo cáo doanh thu tức thì ngay trên điện thoại.
+                </p>
+
+                <div class="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start pt-2">
+                    <a href="#bang-gia" class="px-6 py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-900 font-black text-sm rounded-2xl shadow-lg shadow-amber-500/30 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-tags"></i> Xem Bảng Giá 3 Gói
+                    </a>
+                    <a href="#lien-he" class="px-6 py-3.5 bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-sm rounded-2xl transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-headset"></i> Đăng Ký Demo Thực Tế
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4 pt-6 max-w-lg mx-auto lg:mx-0 text-left border-t border-white/15">
+                    <div>
+                        <p class="text-xl sm:text-2xl font-black text-white">100%</p>
+                        <p class="text-[11px] text-blue-100">Chạy Cloud Real-time</p>
+                    </div>
+                    <div>
+                        <p class="text-xl sm:text-2xl font-black text-white">PC + App</p>
+                        <p class="text-[11px] text-blue-100">iOS / Android PWA</p>
+                    </div>
+                    <div>
+                        <p class="text-xl sm:text-2xl font-black text-white">24/7</p>
+                        <p class="text-[11px] text-blue-100">Hỗ trợ kỹ thuật</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mockup UI Preview -->
+            <div class="lg:col-span-5 flex justify-center">
+                <div class="glass-card p-4 sm:p-5 rounded-3xl w-full max-w-sm shadow-2xl space-y-3.5 text-slate-800">
+                    <div class="bg-white rounded-2xl p-4 shadow-md space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-xl bg-[#0072bc] text-white flex items-center justify-center text-xs">
+                                    <i class="fa-solid fa-mug-hot"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-black">Bàn 05 • Khu Sân Vườn</p>
+                                    <p class="text-[10px] text-emerald-600 font-bold">● Đang phục vụ</p>
+                                </div>
+                            </div>
+                            <span class="text-xs font-black text-[#0072bc]">115.000đ</span>
+                        </div>
+
+                        <div class="space-y-2 text-xs">
+                            <div class="flex justify-between items-center">
+                                <span><b>2x</b> Bạc xỉu đá <span class="text-[10px] text-amber-600 italic">(Ít ngọt)</span></span>
+                                <span class="font-bold">60.000đ</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span><b>1x</b> Trà đào cam sả</span>
+                                <span class="font-bold">35.000đ</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span><b>1x</b> Bánh tráng trộn</span>
+                                <span class="font-bold">20.000đ</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-dashed border-slate-200 flex gap-2">
+                            <span class="flex-1 py-2 text-center bg-slate-100 rounded-xl text-[11px] font-bold text-slate-700">
+                                <i class="fa-solid fa-print mr-1"></i> In bill tạm
+                            </span>
+                            <span class="flex-1 py-2 text-center bg-emerald-600 rounded-xl text-[11px] font-black text-white">
+                                <i class="fa-solid fa-qrcode mr-1"></i> Thanh toán
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white/95 rounded-2xl p-3 flex items-center justify-between text-xs shadow">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                                <i class="fa-solid fa-bell animate-bounce"></i>
+                            </div>
+                            <div>
+                                <p class="font-black text-slate-800">Khách bàn 02 vừa gọi món</p>
+                                <p class="text-[10px] text-slate-400">Từ menu QR tự chọn • Vừa xong</p>
+                            </div>
+                        </div>
+                        <span class="px-2 py-1 bg-amber-500 text-white rounded-lg text-[10px] font-black">Duyệt</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= TÍNH NĂNG NỔI BẬT ================= -->
+    <section id="tinh-nang" class="py-16 md:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-12 space-y-2">
+            <span class="text-xs font-black uppercase tracking-widest text-[#0072bc]">Tính năng toàn diện</span>
+            <h2 class="text-2xl sm:text-4xl font-black text-slate-900">Mọi thứ quán của bạn cần để vận hành trơn tru</h2>
+            <p class="text-sm text-slate-500">Thiết kế tối ưu cho tốc độ phục vụ giờ cao điểm, dễ dùng cho cả nhân viên mới.</p>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-blue-200 transition space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-blue-50 text-[#0072bc] flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-table-cells-large"></i>
+                </div>
+                <h3 class="font-black text-base text-slate-800">Sơ Đồ Bàn Real-time</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">Phân khu vực linh hoạt, theo dõi bàn trống / có khách tức thì, hỗ trợ chuyển bàn nhanh chóng chỉ với 1 chạm.</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-blue-200 transition space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-qrcode"></i>
+                </div>
+                <h3 class="font-black text-base text-slate-800">QR Tự Gọi Món</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">Khách quét mã tại bàn xem menu & gọi món. Chuông thông báo đổ về máy thu ngân và phục vụ để duyệt đơn ngay.</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-blue-200 transition space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-money-bill-transfer"></i>
+                </div>
+                <h3 class="font-black text-base text-slate-800">VietQR & Chiết Khấu</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">In bill tạm, bill thanh toán kèm mã VietQR tự điền số tiền & nội dung. Hỗ trợ khuyến mãi tự động và giảm giá % / VNĐ.</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-blue-200 transition space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-wallet"></i>
+                </div>
+                <h3 class="font-black text-base text-slate-800">Sổ Quỹ Thu Chi</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">Tự động cộng doanh thu bán hàng, lập phiếu thu/chi tiền mặt & chuyển khoản, lọc lịch sử theo ngày rõ ràng.</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-blue-200 transition space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-chart-pie"></i>
+                </div>
+                <h3 class="font-black text-base text-slate-800">Báo Cáo Chuyên Sâu</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">Thống kê doanh thu tổng quan, món bán chạy, doanh số nhân viên, hiệu suất bàn, phương thức thanh toán & khung giờ vàng.</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-blue-200 transition space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-user-shield"></i>
+                </div>
+                <h3 class="font-black text-base text-slate-800">Phân Quyền & Mở/Kết Ca</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">Phân rõ vai trò Quản lý, Thu ngân, Phục vụ bằng tài khoản & mã PIN. Kiểm soát mở ca, kết ca minh bạch.</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-blue-200 transition space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-note-sticky"></i>
+                </div>
+                <h3 class="font-black text-base text-slate-800">Ghi Chú Món Nhanh</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">Chọn nhanh tag yêu cầu (ít đá, ít ngọt, mang về...) cho từng món giúp pha chế làm chuẩn xác, hạn chế sai sót.</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-blue-200 transition space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                </div>
+                <h3 class="font-black text-base text-slate-800">Đa Nền Tảng (PWA)</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">Cài đặt nhanh như app trên iPhone, Android hoặc chạy trên máy tính, máy POS cảm ứng không cần cấu hình phức tạp.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= BẢNG GIÁ 3 PHIÊN BẢN ================= -->
+    <section id="bang-gia" class="py-16 md:py-24 bg-white border-y border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-10 space-y-3">
+                <span class="text-xs font-black uppercase tracking-widest text-[#0072bc]">Bảng giá minh bạch</span>
+                <h2 class="text-2xl sm:text-4xl font-black text-slate-900">Chọn gói phù hợp với quy mô quán của bạn</h2>
+                <p class="text-sm text-slate-500">Không phí ẩn • Hỗ trợ cài đặt & hướng dẫn sử dụng tận nơi hoặc online.</p>
+
+                <!-- Toggle Tháng / Năm -->
+                <div class="inline-flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200 mt-4">
+                    <button @click="billing = 'month'" :class="billing === 'month' ? 'bg-white text-[#0072bc] shadow-sm font-black' : 'text-slate-600 font-semibold'" class="px-4 py-2 rounded-xl text-xs transition">
+                        Theo tháng
+                    </button>
+                    <button @click="billing = 'year'" :class="billing === 'year' ? 'bg-[#0072bc] text-white shadow-sm font-black' : 'text-slate-600 font-semibold'" class="px-4 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
+                        Theo năm <span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-900 text-[9px] font-black">-17%</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-6 lg:gap-8 items-stretch">
+                <!-- GÓI 1: STANDARD (2 USER) -->
+                <div class="bg-slate-50 rounded-3xl p-7 border border-slate-200 flex flex-col justify-between hover:border-blue-300 transition">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-black text-lg text-slate-900">STANDARD</h3>
+                            <span class="px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 text-[10px] font-black uppercase">2 Users</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-5">Phù hợp quán cafe nhỏ, xe mang đi, mô hình 1-2 nhân sự vận hành.</p>
+
+                        <div class="mb-6">
+                            <div class="flex items-baseline gap-1">
+                                <span class="text-3xl font-black text-slate-900" x-text="billing === 'month' ? '50.000đ' : '500.000đ'"></span>
+                                <span class="text-xs text-slate-500 font-semibold" x-text="billing === 'month' ? '/ tháng' : '/ năm'"></span>
+                            </div>
+                        </div>
+
+                        <ul class="space-y-2.5 text-xs text-slate-700">
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-500"></i> <b>Tối đa 2 tài khoản</b> (1 Quản lý + 1 NV)</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-500"></i> Sơ đồ bàn, order & chuyển bàn real-time</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-500"></i> Ghi chú món nhanh, in bill tạm & hóa đơn</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-500"></i> Thanh toán tiền mặt & chuyển khoản VietQR</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-500"></i> Lịch sử hóa đơn & báo cáo cơ bản</li>
+                            <li class="flex items-center gap-2 text-slate-400"><i class="fa-solid fa-circle-xmark"></i> Menu QR khách tự gọi món</li>
+                            <li class="flex items-center gap-2 text-slate-400"><i class="fa-solid fa-circle-xmark"></i> Báo cáo nâng cao theo giờ / nhân viên</li>
+                        </ul>
+                    </div>
+
+                    <button @click="selectPlan('STANDARD (2 User)')" class="mt-8 w-full py-3 bg-white hover:bg-slate-100 text-[#0072bc] border-2 border-[#0072bc] rounded-2xl text-xs font-black transition">
+                        Chọn gói Standard
+                    </button>
+                </div>
+
+                <!-- GÓI 2: PRO (5 USER) - PHỔ BIẾN NHẤT -->
+                <div class="bg-[#0072bc] text-white rounded-3xl p-7 border-2 border-blue-400 shadow-2xl shadow-blue-900/20 flex flex-col justify-between relative transform md:-translate-y-2">
+                    <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 bg-amber-400 text-slate-900 rounded-full text-[10px] font-black uppercase tracking-wider shadow">
+                        <i class="fa-solid fa-crown mr-1"></i> Phổ biến nhất
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-black text-lg text-white">PRO</h3>
+                            <span class="px-2.5 py-1 rounded-full bg-white/20 text-white text-[10px] font-black uppercase">5 Users</span>
+                        </div>
+                        <p class="text-xs text-blue-100 mb-5">Tối ưu cho quán cafe, trà sữa, quán ăn có đội ngũ thu ngân & phục vụ riêng.</p>
+
+                        <div class="mb-6">
+                            <div class="flex items-baseline gap-1">
+                                <span class="text-3xl font-black text-white" x-text="billing === 'month' ? '100.000đ' : '1.000.000đ'"></span>
+                                <span class="text-xs text-blue-100 font-semibold" x-text="billing === 'month' ? '/ tháng' : '/ năm'"></span>
+                            </div>
+                        </div>
+
+                        <ul class="space-y-2.5 text-xs text-blue-50">
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-amber-300"></i> <b>Tối đa 5 tài khoản</b> phân quyền rõ ràng</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-amber-300"></i> Đầy đủ tính năng gói Standard</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-amber-300"></i> <b>Menu QR tự gọi món</b> + chuông báo đơn</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-amber-300"></i> Quản lý Sổ quỹ Thu - Chi chi tiết</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-amber-300"></i> Khuyến mãi tự động & giảm giá linh hoạt</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-amber-300"></i> Báo cáo món bán chạy, nhân viên, bàn & giờ vàng</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-amber-300"></i> Chạy mượt trên Mobile PWA & Máy tính</li>
+                        </ul>
+                    </div>
+
+                    <button @click="selectPlan('PRO (5 User)')" class="mt-8 w-full py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-900 rounded-2xl text-xs font-black shadow-lg transition">
+                        Chọn gói Pro ngay
+                    </button>
+                </div>
+
+                <!-- GÓI 3: Premium (KHÔNG GIỚI HẠN USER) -->
+                <div class="bg-slate-900 text-white rounded-3xl p-7 border border-slate-700 flex flex-col justify-between hover:border-amber-400 transition">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-black text-lg text-white">PREMIUM</h3>
+                            <span class="px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-black uppercase">Không giới hạn</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mb-5">Dành cho quán lớn, nhiều khu vực, nhà hàng hoặc mở rộng nhiều nhân sự.</p>
+
+                        <div class="mb-6">
+                            <div class="flex items-baseline gap-1">
+                                <span class="text-3xl font-black text-white" x-text="billing === 'month' ? '150.000đ' : '1.500.000đ'"></span>
+                                <span class="text-xs text-slate-400 font-semibold" x-text="billing === 'month' ? '/ tháng' : '/ năm'"></span>
+                            </div>
+                        </div>
+
+                        <ul class="space-y-2.5 text-xs text-slate-200">
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-amber-400"></i> <b>Không giới hạn số lượng tài khoản (User)</b></li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-amber-400"></i> Đầy đủ 100% tính năng gói Pro</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-amber-400"></i> Dữ liệu tách riêng (Multi-Tenant) bảo mật cao</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-amber-400"></i> Ưu tiên cập nhật tính năng mới sớm nhất</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-amber-400"></i> Hỗ trợ thiết kế & xuất mã QR để bàn</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-amber-400"></i> Hỗ trợ kỹ thuật ưu tiên 1-1 qua Zalo / Ultraview</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-amber-400"></i> Tư vấn thiết bị máy in bill, WiFi & mạng LAN</li>
+                        </ul>
+                    </div>
+
+                    <button @click="selectPlan('FULL (Không giới hạn User)')" class="mt-8 w-full py-3 bg-white hover:bg-slate-100 text-slate-900 rounded-2xl text-xs font-black transition">
+                        Chọn gói Full
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= LỢI ÍCH & QUY TRÌNH ================= -->
+    <section id="quy-trinh" class="py-16 md:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-12 space-y-2">
+            <span class="text-xs font-black uppercase tracking-widest text-[#0072bc]">Triển khai nhanh chóng</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-900">Bắt đầu bán hàng chỉ sau 3 bước</h2>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-6">
+            <div class="bg-white p-6 rounded-3xl border border-slate-200 text-center space-y-2.5">
+                <div class="w-11 h-11 rounded-full bg-[#0072bc] text-white font-black flex items-center justify-center mx-auto text-base shadow">1</div>
+                <h4 class="font-black text-slate-800">Đăng ký & Cấp mã cửa hàng</h4>
+                <p class="text-xs text-slate-500">Chọn gói Standard, Pro hoặc Full. Chúng tôi khởi tạo hệ thống dữ liệu riêng cho quán bạn trong vài phút.</p>
+            </div>
+            <div class="bg-white p-6 rounded-3xl border border-slate-200 text-center space-y-2.5">
+                <div class="w-11 h-11 rounded-full bg-[#0072bc] text-white font-black flex items-center justify-center mx-auto text-base shadow">2</div>
+                <h4 class="font-black text-slate-800">Thiết lập Menu, Bàn & VietQR</h4>
+                <p class="text-xs text-slate-500">Nhập danh sách món, khu vực bàn, tài khoản ngân hàng VietQR và phân quyền mã PIN cho nhân viên.</p>
+            </div>
+            <div class="bg-white p-6 rounded-3xl border border-slate-200 text-center space-y-2.5">
+                <div class="w-11 h-11 rounded-full bg-[#0072bc] text-white font-black flex items-center justify-center mx-auto text-base shadow">3</div>
+                <h4 class="font-black text-slate-800">Mở ca & Vận hành ngay</h4>
+                <p class="text-xs text-slate-500">Đăng nhập trên điện thoại hoặc máy tính, sẵn sàng order, in bill và theo dõi doanh thu từ xa.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= FORM LIÊN HỆ / ĐĂNG KÝ ================= -->
+    <section id="lien-he" class="py-16 bg-slate-100">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden grid md:grid-cols-12">
+                <div class="md:col-span-5 bg-[#0072bc] text-white p-8 flex flex-col justify-between space-y-6">
+                    <div class="space-y-3">
+                        <h3 class="text-2xl font-black">Nhận tư vấn & Dùng thử miễn phí</h3>
+                        <p class="text-xs text-blue-100 leading-relaxed">
+                            Để lại thông tin hoặc gọi trực tiếp cho đội ngũ HOMESTECH JSC để được cài đặt demo phù hợp với mô hình quán của bạn.
+                        </p>
+                    </div>
+
+                    <div class="space-y-3 text-xs">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-phone"></i></div>
+                            <div>
+                                <p class="text-blue-200 text-[10px]">Hotline / Zalo (Mr Bảo)</p>
+                                <p class="font-black text-sm">0906.255.788</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-location-dot"></i></div>
+                            <div>
+                                <p class="text-blue-200 text-[10px]">Văn phòng</p>
+                                <p class="font-bold">41/2 Đinh Tiên Hoàng, Đà Lạt</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="md:col-span-7 p-8">
+                    <form @submit.prevent="submitForm()" class="space-y-4">
+                        <div class="grid sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Họ tên / Tên quán (*)</label>
+                                <input type="text" x-model="form.name" required placeholder="VD: Anh Minh - Cafe Lá" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0072bc]">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Số điện thoại / Zalo (*)</label>
+                                <input type="tel" x-model="form.phone" required placeholder="09xx xxx xxx" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0072bc]">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Gói quan tâm</label>
+                            <select x-model="form.plan" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-[#0072bc] focus:outline-none focus:border-[#0072bc]">
+                                <option value="STANDARD (2 User)">Gói STANDARD (2 User)</option>
+                                <option value="PRO (5 User)">Gói PRO (5 User) - Khuyên dùng</option>
+                                <option value="FULL (Không giới hạn User)">Gói FULL (Không giới hạn User)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Ghi chú thêm (nếu có)</label>
+                            <textarea x-model="form.note" rows="3" placeholder="Số lượng bàn, nhu cầu máy in bill, WiFi..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-[#0072bc]"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full py-3.5 bg-[#0072bc] hover:bg-blue-700 text-white rounded-2xl text-xs font-black uppercase tracking-wider shadow-lg shadow-blue-600/25 transition">
+                            <i class="fa-solid fa-paper-plane mr-1.5"></i> Gửi Yêu Cầu Tư Vấn
+                        </button>
+
+                        <p x-show="submitted" class="text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 p-3 rounded-xl text-center">
+                            Đã sao chép thông tin đăng ký! Đang mở Zalo / liên hệ tư vấn...
+                        </p>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="bg-slate-900 text-slate-400 py-8 text-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <img src="https://homestechjsc.vn/wp-content/uploads/2026/12/htsoftPos.png" alt="HTSOFT POS" class="w-10 h-10 rounded-xl object-cover bg-white">
+                <span class="font-bold text-slate-200 text-sm">HTSOFT POS</span>
+                <span>• Phát triển bởi <strong class="text-white">HOMESTECH JSC</strong></span>
+            </div>
+            <p class="text-[11px]">© 2026 HOMESTECH JSC — Kiến tạo công nghệ cuộc sống.</p>
+        </div>
+    </footer>
+
+    <script>
+        function landingApp() {
+            return {
+                billing: 'year',
+                submitted: false,
+                form: {
+                    name: '',
+                    phone: '',
+                    plan: 'PRO (5 User)',
+                    note: ''
+                },
+                selectPlan(planName) {
+                    this.form.plan = planName;
+                    document.getElementById('lien-he').scrollIntoView({ behavior: 'smooth' });
+                },
+                submitForm() {
+                    const billingLabel = this.billing === 'year' ? 'Theo năm' : 'Theo tháng';
+                    const msg = `Đăng ký HTSOFT POS\n- Tên/Quán: ${this.form.name}\n- SĐT/Zalo: ${this.form.phone}\n- Gói: ${this.form.plan} (${billingLabel})\n- Ghi chú: ${this.form.note || 'Không'}`;
+                    if (navigator.clipboard) {
+                        navigator.clipboard.writeText(msg).catch(() => {});
+                    }
+                    this.submitted = true;
+                    window.open('https://zalo.me/0906255788', '_blank');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
