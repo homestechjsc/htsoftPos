@@ -1,454 +1,538 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản Lý Bản Quyền - HOMESCOFFEE POS</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#071b2a" />
+  <link rel="icon" type="image/png" href="https://homestechjsc.vn/wp-content/uploads/2026/12/HomesKey.png" />
+  <link rel="apple-touch-icon" href="https://homestechjsc.vn/wp-content/uploads/2026/12/HomesKey.png" />
+  <title>HT CENTER — MotorEnt Quản Lý Key Bản Quyền</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background:#f3f6fa; }
+    .input-field:focus { outline:none; border-color:#10b981; box-shadow:0 0 0 4px rgba(16,185,129,.10); }
+    .btn-primary { background:#0b2638; transition:all .18s ease; }
+    .btn-primary:hover { background:#10445a; }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal-sheet { animation: slideUp .22s ease-out; }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans min-h-screen" x-data="licenseApp()" x-init="init()">
-
-    <!-- HEADER -->
-    <header class="bg-[#0072bc] text-white shadow-md sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center text-amber-300 text-lg">
-                    <i class="fa-solid fa-key"></i>
-                </div>
-                <div>
-                    <h1 class="font-black text-base tracking-wide">HOMESCOFFEE POS - LICENSE MANAGER</h1>
-                    <p class="text-[11px] text-blue-100">Hệ thống cấp & quản lý Key đa khách hàng (Multi-tenant)</p>
-                </div>
-            </div>
-            <button @click="openCreateModal()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-black shadow flex items-center gap-1.5 transition">
-                <i class="fa-solid fa-plus"></i> Tạo Key Mới
-            </button>
+<body class="min-h-screen text-slate-800 antialiased pb-24 lg:pb-10">
+  <!-- Header đồng bộ HT CENTER -->
+  <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-xl border-b border-slate-200">
+    <div class="max-w-[1320px] mx-auto px-4 sm:px-7 h-[74px] sm:h-[80px] flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <img src="https://homestechjsc.vn/wp-content/uploads/2026/12/HomesKey.png" alt="HT CENTER" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover shrink-0 border border-slate-200 shadow-sm bg-white" />
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-black tracking-wide text-emerald-700 truncate">HOMESTECH LICENSE CENTER</h1>
+            <span id="db-status" class="hidden sm:inline-flex text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold">Đang kết nối...</span>
+          </div>
+          <p class="text-[11px] sm:text-xs font-medium text-slate-500 truncate mt-0.5">MotorEnt • Quản lý Key bản quyền</p>
         </div>
-    </header>
+      </div>
 
-    <!-- MAIN CONTENT -->
-    <main class="max-w-7xl mx-auto px-4 py-6 space-y-5">
-        
-        <!-- THỐNG KÊ NHANH -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div class="bg-white p-4 rounded-2xl border shadow-sm">
-                <p class="text-[11px] font-bold text-slate-400 uppercase">Tổng số Key</p>
-                <p class="text-2xl font-black text-slate-800 mt-1" x-text="licenses.length"></p>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border shadow-sm">
-                <p class="text-[11px] font-bold text-emerald-600 uppercase">Đang hoạt động</p>
-                <p class="text-2xl font-black text-emerald-600 mt-1" x-text="licenses.filter(l => l.status === 'active' && l.expiredAt > Date.now()).length"></p>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border shadow-sm">
-                <p class="text-[11px] font-bold text-amber-600 uppercase">Sắp hết hạn (&lt;15 ngày)</p>
-                <p class="text-2xl font-black text-amber-600 mt-1" x-text="licenses.filter(l => l.status === 'active' && l.expiredAt > Date.now() && (l.expiredAt - Date.now()) < 15*86400000).length"></p>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border shadow-sm">
-                <p class="text-[11px] font-bold text-rose-600 uppercase">Hết hạn / Bị khóa</p>
-                <p class="text-2xl font-black text-rose-600 mt-1" x-text="licenses.filter(l => l.status !== 'active' || l.expiredAt <= Date.now()).length"></p>
-            </div>
-        </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="export-csv-btn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 px-3 py-2 sm:py-2.5 text-xs font-bold transition" title="Xuất CSV">
+          <i class="fa-solid fa-file-csv text-emerald-600"></i><span class="hidden sm:inline">Xuất CSV</span>
+        </button>
+        <a href="homeskey.html" class="inline-flex items-center gap-1.5 rounded-xl bg-[#0b2638] hover:bg-[#10445a] text-white px-3 sm:px-4 py-2 sm:py-2.5 text-xs font-bold transition">
+          <i class="fa-solid fa-arrow-left"></i><span class="hidden sm:inline">Trang chủ</span>
+        </a>
+      </div>
+    </div>
+  </header>
 
-        <!-- BỘ LỌC -->
-        <div class="bg-white p-3.5 rounded-2xl border shadow-sm flex flex-wrap gap-3 items-center justify-between">
-            <div class="flex-1 min-w-[200px] relative">
-                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-slate-400 text-xs"></i>
-                <input type="text" x-model="search" placeholder="Tìm theo mã key, tên quán, SĐT, ghi chú..."
-                    class="w-full pl-9 pr-3.5 py-2 bg-slate-50 border rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0072bc]">
-            </div>
-            <select x-model="filterStatus" class="px-3 py-2 bg-slate-50 border rounded-xl text-xs font-bold focus:outline-none focus:border-[#0072bc]">
-                <option value="all">Tất cả trạng thái</option>
-                <option value="active">Đang hoạt động</option>
-                <option value="expiring">Sắp hết hạn (&lt;15 ngày)</option>
-                <option value="expired">Đã hết hạn</option>
-                <option value="locked">Đang bị khóa</option>
-            </select>
-        </div>
-
-        <!-- BẢNG DANH SÁCH KEY -->
-        <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 border-b text-[11px] uppercase text-slate-500 font-bold">
-                    <tr>
-                        <th class="px-4 py-3">Mã Key / Node</th>
-                        <th class="px-4 py-3">Tên Quán / Gói</th>
-                        <th class="px-4 py-3">SĐT / Ghi Chú</th>
-                        <th class="px-4 py-3">Hạn Sử Dụng</th>
-                        <th class="px-4 py-3">Trạng Thái</th>
-                        <th class="px-4 py-3 text-right">Thao Tác</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    <template x-if="filteredLicenses.length === 0">
-                        <tr>
-                            <td colspan="6" class="text-center py-8 text-slate-400">Chưa có key nào phù hợp.</td>
-                        </tr>
-                    </template>
-                    <template x-for="item in filteredLicenses" :key="item.code">
-                        <tr class="hover:bg-slate-50/70 transition">
-                            <td class="px-4 py-3">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="font-mono font-black text-sm text-[#0072bc]" x-text="item.code"></span>
-                                    <button @click="copyKeyInfo(item)" title="Copy thông tin gửi khách" class="text-slate-400 hover:text-[#0072bc] transition">
-                                        <i class="fa-regular fa-copy"></i>
-                                    </button>
-                                </div>
-                                <p class="text-[10px] text-slate-400 font-mono" x-text="'Node: /' + (item.tenantId || item.code.toLowerCase())"></p>
-                            </td>
-                            <td class="px-4 py-3">
-                                <p class="font-bold text-slate-800" x-text="item.storeName || 'Chưa đặt tên'"></p>
-                                <span class="inline-block mt-0.5 px-1.5 py-0.5 bg-blue-50 text-[#0072bc] rounded text-[10px] font-bold" x-text="item.plan || 'Tiêu chuẩn'"></span>
-                            </td>
-                            <td class="px-4 py-3 text-slate-600">
-                                <p class="font-semibold" x-text="item.phone || '-'"></p>
-                                <p class="text-[10px] text-slate-400 truncate max-w-[160px]" x-text="item.note || ''"></p>
-                            </td>
-                            <td class="px-4 py-3">
-                                <p class="font-bold" :class="item.expiredAt <= Date.now() ? 'text-rose-600' : 'text-slate-700'" x-text="formatDate(item.expiredAt)"></p>
-                                <p class="text-[10px]" :class="getDaysLeftColor(item.expiredAt)" x-text="getDaysLeftText(item.expiredAt)"></p>
-                            </td>
-                            <td class="px-4 py-3">
-                                <template x-if="item.status === 'active' && item.expiredAt > Date.now()">
-                                    <span class="px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black">Hoạt động</span>
-                                </template>
-                                <template x-if="item.status !== 'active'">
-                                    <span class="px-2 py-1 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">Đã khóa</span>
-                                </template>
-                                <template x-if="item.status === 'active' && item.expiredAt <= Date.now()">
-                                    <span class="px-2 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">Hết hạn</span>
-                                </template>
-                            </td>
-                            <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                                <button @click="extendLicense(item, 30)" title="Gia hạn 1 tháng" class="px-2 py-1 bg-blue-50 text-[#0072bc] rounded-lg font-bold hover:bg-blue-100">+1T</button>
-                                <button @click="extendLicense(item, 180)" title="Gia hạn 6 tháng" class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded-lg font-bold hover:bg-indigo-100">+6T</button>
-                                <button @click="extendLicense(item, 365)" title="Gia hạn 1 năm" class="px-2 py-1 bg-emerald-50 text-emerald-700 rounded-lg font-bold hover:bg-emerald-100">+1N</button>
-                                <button @click="toggleLock(item)" class="px-2 py-1 rounded-lg font-bold"
-                                    :class="item.status === 'active' ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'"
-                                    x-text="item.status === 'active' ? 'Khóa' : 'Mở'"></button>
-                                <button @click="editLicense(item)" title="Sửa" class="px-2 py-1 bg-slate-100 text-slate-700 rounded-lg font-bold hover:bg-slate-200"><i class="fa-solid fa-pen"></i></button>
-                                <button @click="deleteLicense(item)" title="Xóa" class="px-2 py-1 bg-rose-50 text-rose-600 rounded-lg font-bold hover:bg-rose-100"><i class="fa-solid fa-trash"></i></button>
-                            </td>
-                        </tr>
-                    </template>
-                </tbody>
-            </table>
-        </div>
-    </main>
-
-    <!-- TOAST THÔNG BÁO -->
-    <div x-show="toastMsg" x-transition style="display: none;"
-        class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2">
-        <i class="fa-solid fa-circle-check text-emerald-400"></i>
-        <span x-text="toastMsg"></span>
+  <main class="max-w-[1320px] mx-auto px-4 sm:px-7 py-5 sm:py-7 space-y-4 sm:space-y-5">
+    <!-- Trạng thái DB trên mobile -->
+    <div class="flex sm:hidden items-center justify-between text-[11px] bg-white border border-slate-200 rounded-xl px-3.5 py-2 shadow-sm">
+      <span class="text-slate-500 font-semibold">Đồng bộ <code class="text-slate-800">licenses/</code></span>
+      <span id="db-status-mobile" class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold">Đang kết nối...</span>
     </div>
 
-    <!-- MODAL TẠO / SỬA KEY -->
-    <div x-show="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" style="display: none;">
-        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4 text-xs">
-            <div class="flex justify-between items-center border-b pb-2">
-                <h3 class="font-black text-sm text-slate-800" x-text="isEditing ? 'Cập Nhật Bản Quyền' : 'Tạo Key Khách Hàng Mới'"></h3>
-                <button @click="showModal = false" class="text-slate-400 p-1"><i class="fa-solid fa-xmark text-base"></i></button>
-            </div>
-
-            <form @submit.prevent="saveLicense()" class="space-y-3">
-                <div>
-                    <label class="block font-bold text-slate-600 mb-1">Mã Khách Hàng / Key (*)</label>
-                    <input type="text" x-model="form.code" :disabled="isEditing" placeholder="VD: KH0001, DEMO01..." required
-                        class="w-full px-3 py-2 bg-slate-50 border rounded-xl font-mono font-black uppercase text-[#0072bc] disabled:opacity-60">
-                    <p class="text-[10px] text-slate-400 mt-0.5">Không dùng dấu cách hoặc ký tự . # $ [ ]</p>
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-600 mb-1">Tên Cửa Hàng / Quán (*)</label>
-                    <input type="text" x-model="form.storeName" placeholder="VD: Nexa Coffee Đà Lạt" required
-                        class="w-full px-3 py-2 bg-slate-50 border rounded-xl font-bold">
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="block font-bold text-slate-600 mb-1">Số điện thoại</label>
-                        <input type="text" x-model="form.phone" placeholder="0906..."
-                            class="w-full px-3 py-2 bg-slate-50 border rounded-xl">
-                    </div>
-                    <div>
-                        <label class="block font-bold text-slate-600 mb-1">Gói dịch vụ</label>
-                        <select x-model="form.plan" @change="applyPlanDuration()" class="w-full px-3 py-2 bg-slate-50 border rounded-xl font-bold">
-                            <option value="Dùng thử (14 ngày)">Dùng thử (14 ngày)</option>
-                            <option value="1 Tháng">1 Tháng</option>
-                            <option value="6 Tháng">6 Tháng</option>
-                            <option value="1 Năm">1 Năm</option>
-                            <option value="Vĩnh viễn">Vĩnh viễn</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="block font-bold text-slate-600 mb-1">Số user tối đa</label>
-                        <input type="number" x-model.number="form.maxUsers" min="1"
-                            class="w-full px-3 py-2 bg-slate-50 border rounded-xl font-bold">
-                    </div>
-                    <div>
-                        <label class="block font-bold text-slate-600 mb-1">Ngày hết hạn (*)</label>
-                        <input type="date" x-model="form.expiredDateStr" required
-                            class="w-full px-3 py-2 bg-slate-50 border rounded-xl font-bold">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="block font-bold text-slate-600 mb-1">Trạng thái</label>
-                        <select x-model="form.status" class="w-full px-3 py-2 bg-slate-50 border rounded-xl font-bold">
-                            <option value="active">Đang hoạt động</option>
-                            <option value="locked">Khóa tạm thời</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block font-bold text-slate-600 mb-1">Ghi chú nội bộ</label>
-                        <input type="text" x-model="form.note" placeholder="VD: Đã thu tiền..."
-                            class="w-full px-3 py-2 bg-slate-50 border rounded-xl">
-                    </div>
-                </div>
-                <template x-if="!isEditing">
-                    <label class="flex items-center gap-2 bg-blue-50 p-2.5 rounded-xl border border-blue-100 cursor-pointer">
-                        <input type="checkbox" x-model="form.initSampleData" class="rounded text-[#0072bc]">
-                        <span class="font-bold text-blue-900">Tự động khởi tạo dữ liệu mẫu (Tài khoản admin/1234, bàn & cài đặt)</span>
-                    </label>
-                </template>
-                <div class="flex gap-2 pt-2 border-t">
-                    <button type="button" @click="showModal = false" class="flex-1 py-2.5 bg-slate-100 rounded-xl font-bold text-slate-600">Hủy</button>
-                    <button type="submit" class="flex-1 py-2.5 bg-[#0072bc] text-white rounded-xl font-black shadow">Lưu License</button>
-                </div>
-            </form>
+    <!-- Thống kê nhanh: gọn 2x2 trên mobile, 4 cột trên desktop -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+      <div class="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-4 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-[10px] sm:text-[11px] uppercase tracking-wider font-extrabold text-slate-500">Tổng số key</p>
+          <p id="stat-total" class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">0</p>
         </div>
-    </div>
+        <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-key"></i></div>
+      </div>
+      <div class="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-4 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-[10px] sm:text-[11px] uppercase tracking-wider font-extrabold text-slate-500">Hoạt động</p>
+          <p id="stat-active" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1">0</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-circle-check"></i></div>
+      </div>
+      <div class="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-4 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-[10px] sm:text-[11px] uppercase tracking-wider font-extrabold text-slate-500">Sắp hết hạn</p>
+          <p id="stat-expiring" class="text-2xl sm:text-3xl font-black text-amber-500 mt-1">0</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center"><i class="fa-regular fa-clock"></i></div>
+      </div>
+      <div class="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-4 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-[10px] sm:text-[11px] uppercase tracking-wider font-extrabold text-slate-500">Hết hạn / Khóa</p>
+          <p id="stat-blocked" class="text-2xl sm:text-3xl font-black text-rose-500 mt-1">0</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center"><i class="fa-solid fa-lock"></i></div>
+      </div>
+    </section>
 
-    <script>
-        // CẤU HÌNH FIREBASE CỦA DỰ ÁN HOMESCOFFEE POS (Anh thay bằng config thật)
-        const firebaseConfig = {
-    apiKey: "AIzaSyBRBmBrITpu5HSUdrpSpOuRGlTyC_7cgK0",
-    authDomain: "db-homespos.firebaseapp.com",
-    databaseURL: "https://db-homespos-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: "db-homespos",
-    storageBucket: "db-homespos.firebasestorage.app",
-    messagingSenderId: "667720631249",
-    appId: "1:667720631249:web:c7156246920339a4c3d6f0",
-    measurementId: "G-RZR59RB9XQ"
-};
+    <!-- Backdrop modal trên mobile -->
+    <div id="create-backdrop" onclick="closeCreateModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] z-40 hidden lg:hidden"></div>
 
-if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
-}
-const db = firebase.database();
+    <!-- Form tạo key mới: Ẩn thành Bottom Sheet trên mobile, hiện sẵn trên desktop -->
+    <section id="create-section" class="hidden lg:block fixed inset-x-0 bottom-0 z-50 lg:static lg:z-auto">
+      <div class="modal-sheet lg:animate-none bg-white border-t lg:border border-slate-200 rounded-t-3xl lg:rounded-2xl p-5 shadow-2xl lg:shadow-sm max-h-[88vh] lg:max-h-none overflow-y-auto">
+        <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-3 lg:hidden"></div>
+        <div class="flex items-center justify-between mb-4 lg:mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Tạo Key bản quyền mới</h2>
+            <p class="text-[11px] text-slate-500">Tự động khởi tạo <code class="text-emerald-700 font-semibold">tenants/{TENANT_ID}/meta</code></p>
+          </div>
+          <button type="button" onclick="closeCreateModal()" aria-label="Đóng" class="lg:hidden w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
 
-        function licenseApp() {
-            return {
-                licenses: [],
-                search: '',
-                filterStatus: 'all',
-                showModal: false,
-                isEditing: false,
-                toastMsg: '',
-                form: {
-                    code: '',
-                    storeName: '',
-                    phone: '',
-                    plan: '1 Năm',
-                    maxUsers: 10,
-                    expiredDateStr: '',
-                    status: 'active',
-                    note: '',
-                    initSampleData: true
-                },
+        <form id="create-key-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 items-end text-xs">
+          <div>
+            <label for="lic-tenant-id" class="block text-slate-700 font-bold mb-1">Mã KH (tenant_id)</label>
+            <input id="lic-tenant-id" type="text" placeholder="VD: KH0110" class="input-field w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-emerald-700 font-mono font-bold uppercase" />
+          </div>
+          <div class="lg:col-span-2">
+            <label for="lic-client" class="block text-slate-700 font-bold mb-1">Khách hàng / Đại lý <span class="text-rose-500">*</span></label>
+            <input id="lic-client" type="text" required placeholder="VD: Bãi xe Đà Lạt" class="input-field w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 lg:contents">
+            <div>
+              <label for="lic-days" class="block text-slate-700 font-bold mb-1">Số ngày</label>
+              <input id="lic-days" type="number" min="1" value="30" required class="input-field w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-mono font-bold" />
+            </div>
+            <div>
+              <label for="lic-max-devices" class="block text-slate-700 font-bold mb-1">Số máy tối đa</label>
+              <input id="lic-max-devices" type="number" min="1" value="2" required class="input-field w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-mono font-bold" />
+            </div>
+          </div>
+          <div>
+            <label for="lic-note" class="block text-slate-700 font-bold mb-1">Ghi chú</label>
+            <input id="lic-note" type="text" placeholder="VD: Gói cơ bản" class="input-field w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium" />
+          </div>
+          <button type="submit" class="btn-primary w-full py-2.5 px-4 rounded-xl text-white font-extrabold flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-plus"></i> Tạo Key
+          </button>
+        </form>
+      </div>
+    </section>
 
-                init() {
-                    db.ref('licenses').on('value', snap => {
-                        const data = snap.val() || {};
-                        this.licenses = Object.keys(data).map(key => ({
-                            code: key.toUpperCase(),
-                            ...data[key]
-                        })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                    });
-                },
+    <!-- Bộ lọc & Tìm kiếm -->
+    <section class="flex flex-col sm:flex-row gap-2.5 sm:gap-3 sm:items-center justify-between text-xs">
+      <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+        <label class="relative block flex-1 sm:max-w-sm">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input id="lic-search" type="search" placeholder="Tìm key, mã KH, tên khách, Device ID..." class="input-field w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 font-medium shadow-sm" />
+        </label>
+        <select id="lic-status-filter" class="input-field px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-800 font-bold shadow-sm">
+          <option value="ALL">Tất cả trạng thái</option>
+          <option value="ACTIVE">Đang hoạt động</option>
+          <option value="EXPIRING">Sắp hết hạn (≤ 3 ngày)</option>
+          <option value="EXPIRED">Đã hết hạn</option>
+          <option value="LOCKED">Đã khóa</option>
+        </select>
+      </div>
+      <div class="flex items-center justify-between sm:justify-end gap-3 text-slate-500">
+        <span>Hiển thị: <b id="lic-count" class="text-emerald-700">0</b> key</span>
+        <button type="button" onclick="openCreateModal()" class="lg:hidden inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 text-xs font-extrabold shadow-sm">
+          <i class="fa-solid fa-plus"></i> Tạo Key
+        </button>
+      </div>
+    </section>
 
-                showToast(msg) {
-                    this.toastMsg = msg;
-                    setTimeout(() => { this.toastMsg = ''; }, 2500);
-                },
+    <!-- Danh sách key -->
+    <section id="lic-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 text-xs">
+      <div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-400">
+        <i class="fa-solid fa-spinner fa-spin mr-2"></i>Đang tải danh sách key từ Firebase...
+      </div>
+    </section>
+  </main>
 
-                get filteredLicenses() {
-                    const q = this.search.trim().toLowerCase();
-                    const now = Date.now();
-                    return this.licenses.filter(l => {
-                        const matchText = !q ||
-                            l.code.toLowerCase().includes(q) ||
-                            (l.storeName || '').toLowerCase().includes(q) ||
-                            (l.phone || '').toLowerCase().includes(q) ||
-                            (l.note || '').toLowerCase().includes(q);
-                        if (!matchText) return false;
-                        if (this.filterStatus === 'active') return l.status === 'active' && l.expiredAt > now;
-                        if (this.filterStatus === 'expiring') return l.status === 'active' && l.expiredAt > now && (l.expiredAt - now) < 15 * 86400000;
-                        if (this.filterStatus === 'expired') return l.status === 'active' && l.expiredAt <= now;
-                        if (this.filterStatus === 'locked') return l.status !== 'active';
-                        return true;
-                    });
-                },
+  <!-- Nút Tạo Key nổi (FAB) trên Mobile -->
+  <button type="button" onclick="openCreateModal()" aria-label="Tạo Key mới" class="lg:hidden fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full bg-[#0b2638] hover:bg-[#10445a] text-white px-5 py-3.5 text-sm font-extrabold shadow-xl shadow-slate-900/25 active:scale-95 transition">
+    <i class="fa-solid fa-key text-emerald-400"></i> Tạo Key
+  </button>
 
-                openCreateModal() {
-                    this.isEditing = false;
-                    const d = new Date();
-                    d.setDate(d.getDate() + 365);
-                    this.form = {
-                        code: '',
-                        storeName: '',
-                        phone: '',
-                        plan: '1 Năm',
-                        maxUsers: 10,
-                        expiredDateStr: d.toISOString().split('T')[0],
-                        status: 'active',
-                        note: '',
-                        initSampleData: true
-                    };
-                    this.showModal = true;
-                },
+  <!-- Toast thông báo -->
+  <div id="toast" class="fixed bottom-20 lg:bottom-5 left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:right-5 z-[60] hidden rounded-xl bg-slate-900 text-white px-4 py-3 text-xs font-bold shadow-lg flex items-center gap-2 whitespace-nowrap"></div>
 
-                applyPlanDuration() {
-                    if (this.isEditing) return;
-                    const d = new Date();
-                    if (this.form.plan.includes('14')) d.setDate(d.getDate() + 14);
-                    else if (this.form.plan === '1 Tháng') d.setDate(d.getDate() + 30);
-                    else if (this.form.plan === '6 Tháng') d.setDate(d.getDate() + 180);
-                    else if (this.form.plan === '1 Năm') d.setDate(d.getDate() + 365);
-                    else if (this.form.plan === 'Vĩnh viễn') d.setFullYear(d.getFullYear() + 50);
-                    this.form.expiredDateStr = d.toISOString().split('T')[0];
-                },
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getDatabase, ref, get, set, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-                editLicense(item) {
-                    this.isEditing = true;
-                    const d = new Date(item.expiredAt || Date.now());
-                    this.form = {
-                        code: item.code,
-                        storeName: item.storeName || '',
-                        phone: item.phone || '',
-                        plan: item.plan || '1 Năm',
-                        maxUsers: item.maxUsers || 10,
-                        expiredDateStr: d.toISOString().split('T')[0],
-                        status: item.status || 'active',
-                        note: item.note || '',
-                        initSampleData: false
-                    };
-                    this.showModal = true;
-                },
+    const firebaseConfig = {
+      apiKey: "AIzaSyAPqOEEIPaBsmoSHrxtjwiWBqRPKR_Z_hE",
+      authDomain: "dbchothuexe-31065.firebaseapp.com",
+      databaseURL: "https://dbchothuexe-31065-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "dbchothuexe-31065",
+      storageBucket: "dbchothuexe-31065.firebasestorage.app",
+      messagingSenderId: "643173690461",
+      appId: "1:643173690461:web:8b255b8c9c10a9364331b4",
+      measurementId: "G-PZW3F3GGFJ"
+    };
 
-                async saveLicense() {
-                    const cleanCode = (this.form.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-                    if (!cleanCode) {
-                        alert('Mã khách hàng không hợp lệ!');
-                        return;
-                    }
-                    const tenantId = cleanCode.toLowerCase();
-                    const expDate = new Date(this.form.expiredDateStr + 'T23:59:59').getTime();
-                    const payload = {
-                        tenantId: tenantId,
-                        storeName: this.form.storeName.trim(),
-                        phone: (this.form.phone || '').trim(),
-                        plan: this.form.plan,
-                        maxUsers: Number(this.form.maxUsers || 10),
-                        status: this.form.status,
-                        note: (this.form.note || '').trim(),
-                        expiredAt: expDate,
-                        updatedAt: Date.now()
-                    };
-                    if (!this.isEditing) payload.createdAt = Date.now();
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const licensesRef = ref(db, "licenses");
 
-                    await db.ref('licenses/' + cleanCode).update(payload);
+    let allLicenses = {};
 
-                    // Khởi tạo dữ liệu mẫu trên node chữ thường khớp admin.js
-                    if (!this.isEditing && this.form.initSampleData) {
-                        await db.ref(`${tenantId}/settings`).update({
-                            storeName: this.form.storeName.trim(),
-                            phone: (this.form.phone || '').trim(),
-                            address: '',
-                            showQrPayment: false
-                        });
-                        await db.ref(`${tenantId}/staff/admin`).update({
-                            name: 'Quản lý',
-                            username: 'admin',
-                            pin: '1234',
-                            role: 'Quản lý'
-                        });
-                        await db.ref(`${tenantId}/tables/b1`).update({
-                            name: 'Bàn 1',
-                            area: 'Trong nhà',
-                            status: 'empty'
-                        });
-                    }
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById("toast");
+      toast.className = `fixed bottom-20 lg:bottom-5 left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:right-5 z-[60] rounded-xl px-4 py-3 text-xs font-bold shadow-lg flex items-center gap-2 whitespace-nowrap ${isError ? "bg-rose-600 text-white" : "bg-slate-900 text-white"}`;
+      toast.innerHTML = `<i class="fa-solid ${isError ? "fa-circle-exclamation" : "fa-circle-check text-emerald-400"}"></i>${escapeHtml(msg)}`;
+      setTimeout(() => toast.classList.add("hidden"), 2500);
+    }
 
-                    this.showModal = false;
-                    this.showToast(this.isEditing ? `Đã cập nhật key ${cleanCode}` : `Đã tạo key ${cleanCode}`);
-                },
+    window.openCreateModal = () => {
+      document.getElementById("create-section").classList.remove("hidden");
+      document.getElementById("create-backdrop").classList.remove("hidden");
+      if (window.innerWidth < 1024) document.body.classList.add("overflow-hidden");
+    };
 
-                async extendLicense(item, days) {
-                    const base = item.expiredAt > Date.now() ? item.expiredAt : Date.now();
-                    const newExp = base + days * 86400000;
-                    await db.ref('licenses/' + item.code).update({
-                        expiredAt: newExp,
-                        status: 'active',
-                        updatedAt: Date.now()
-                    });
-                    this.showToast(`Đã gia hạn +${days} ngày cho ${item.code}`);
-                },
+    window.closeCreateModal = () => {
+      if (window.innerWidth < 1024) {
+        document.getElementById("create-section").classList.add("hidden");
+        document.getElementById("create-backdrop").classList.add("hidden");
+        document.body.classList.remove("overflow-hidden");
+      }
+    };
 
-                async toggleLock(item) {
-                    const next = item.status === 'active' ? 'locked' : 'active';
-                    await db.ref('licenses/' + item.code).update({ status: next, updatedAt: Date.now() });
-                    this.showToast(next === 'locked' ? `Đã khóa key ${item.code}` : `Đã mở khóa key ${item.code}`);
-                },
+    window.addEventListener("resize", () => {
+      if (window.innerWidth >= 1024) {
+        document.getElementById("create-backdrop").classList.add("hidden");
+        document.body.classList.remove("overflow-hidden");
+      }
+    });
 
-                async deleteLicense(item) {
-                    if (confirm(`Xóa key ${item.code}? (Dữ liệu bán hàng tại /${item.tenantId || item.code.toLowerCase()} vẫn được giữ an toàn để tránh mất mát)`)) {
-                        await db.ref('licenses/' + item.code).remove();
-                        this.showToast(`Đã xóa key ${item.code}`);
-                    }
-                },
+    function generateKey(days) {
+      const rand = Math.random().toString(36).substring(2, 6).toUpperCase() +
+                   Math.random().toString(36).substring(2, 6).toUpperCase();
+      return `MENT-${days}D-${rand}`;
+    }
 
-                copyKeyInfo(item) {
-                    const text = [
-                        `🔑 THÔNG TIN KÍCH HOẠT HOMESCOFFEE POS`,
-                        `• Quán: ${item.storeName || '-'}`,
-                        `• Mã kích hoạt (Key): ${item.code}`,
-                        `• Tài khoản quản lý: admin`,
-                        `• Mật khẩu/PIN mặc định: 1234`,
-                        `• Hạn sử dụng: ${this.formatDate(item.expiredAt)}`,
-                        `• Gói: ${item.plan || 'Tiêu chuẩn'}`
-                    ].join('\n');
-                    navigator.clipboard.writeText(text).then(() => {
-                        this.showToast(`Đã copy thông tin key ${item.code}`);
-                    });
-                },
+    function normalizeTenantId(raw = "") {
+      return String(raw).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    }
 
-                formatDate(ts) {
-                    if (!ts) return '-';
-                    return new Date(ts).toLocaleDateString('vi-VN');
-                },
+    function escapeHtml(str = "") {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
 
-                getDaysLeftText(ts) {
-                    if (!ts) return '';
-                    const diff = Math.ceil((ts - Date.now()) / 86400000);
-                    if (diff < 0) return `Đã quá hạn ${Math.abs(diff)} ngày`;
-                    if (diff === 0) return 'Hết hạn hôm nay';
-                    return `Còn ${diff} ngày`;
-                },
+    function getLicenseState(lic, now = Date.now()) {
+      const expTime = lic.expires_at ? new Date(lic.expires_at).getTime() : 0;
+      const isLocked = lic.is_active === false;
+      const isExpired = expTime < now;
+      const daysLeft = Math.ceil((expTime - now) / 86400000);
+      const isExpiring = !isLocked && !isExpired && daysLeft <= 3;
+      return { expTime, isLocked, isExpired, isExpiring, daysLeft };
+    }
 
-                getDaysLeftColor(ts) {
-                    if (!ts) return 'text-slate-400';
-                    const diff = Math.ceil((ts - Date.now()) / 86400000);
-                    if (diff < 0) return 'text-rose-500 font-bold';
-                    if (diff <= 15) return 'text-amber-600 font-bold';
-                    return 'text-slate-400';
-                }
-            };
+    function setDbStatus(text, ok = true) {
+      const desk = document.getElementById("db-status");
+      const mob = document.getElementById("db-status-mobile");
+      const cls = ok
+        ? "text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold"
+        : "text-[10px] px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold";
+      desk.textContent = text;
+      desk.className = "hidden sm:inline-flex " + cls;
+      mob.textContent = text;
+      mob.className = cls;
+    }
+
+    onValue(licensesRef, (snap) => {
+      allLicenses = snap.val() || {};
+      setDbStatus("Realtime OK", true);
+      updateStats();
+      renderList();
+    }, (err) => {
+      setDbStatus("Lỗi DB", false);
+      document.getElementById("lic-list").innerHTML = `<div class="col-span-full rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-xs font-bold text-rose-700">Lỗi DB: ${escapeHtml(err.message)}</div>`;
+    });
+
+    function updateStats() {
+      const now = Date.now();
+      const values = Object.values(allLicenses);
+      let active = 0, expiring = 0, blocked = 0;
+
+      values.forEach(lic => {
+        const st = getLicenseState(lic, now);
+        if (st.isLocked || st.isExpired) blocked++;
+        else active++;
+        if (st.isExpiring) expiring++;
+      });
+
+      document.getElementById("stat-total").textContent = values.length;
+      document.getElementById("stat-active").textContent = active;
+      document.getElementById("stat-expiring").textContent = expiring;
+      document.getElementById("stat-blocked").textContent = blocked;
+    }
+
+    document.getElementById("create-key-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const rawTenantId = document.getElementById("lic-tenant-id").value.trim();
+      const clientName = document.getElementById("lic-client").value.trim();
+      const tenantId = normalizeTenantId(rawTenantId || clientName);
+      const days = Math.max(1, Number(document.getElementById("lic-days").value) || 30);
+      const maxDevices = Math.max(1, Number(document.getElementById("lic-max-devices").value) || 1);
+      const note = document.getElementById("lic-note").value.trim();
+      const key = generateKey(days);
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + days * 86400000);
+
+      try {
+        await set(ref(db, `licenses/${key}`), {
+          tenant_id: tenantId,
+          client_name: clientName,
+          note,
+          duration_days: days,
+          max_devices: maxDevices,
+          is_active: true,
+          created_at: now.toISOString(),
+          expires_at: expiresAt.toISOString(),
+          devices: {}
+        });
+
+        if (tenantId) {
+          const metaRef = ref(db, `tenants/${tenantId}/meta`);
+          const metaSnap = await get(metaRef);
+          if (!metaSnap.exists()) {
+            await set(metaRef, {
+              tenant_id: tenantId,
+              name: clientName || tenantId,
+              license_key: key,
+              status: "ACTIVE",
+              created_at: now.toISOString()
+            });
+          } else {
+            await update(metaRef, {
+              license_key: key,
+              name: clientName || tenantId,
+              status: "ACTIVE"
+            });
+          }
         }
-    </script>
+
+        document.getElementById("create-key-form").reset();
+        document.getElementById("lic-days").value = 30;
+        document.getElementById("lic-max-devices").value = 2;
+        window.closeCreateModal();
+        showToast(`Đã tạo key: ${key}`);
+      } catch (err) {
+        showToast("Lỗi tạo key: " + err.message, true);
+      }
+    });
+
+    document.getElementById("lic-search").addEventListener("input", renderList);
+    document.getElementById("lic-status-filter").addEventListener("change", renderList);
+
+    function renderList() {
+      const kw = document.getElementById("lic-search").value.trim().toLowerCase();
+      const statusFilter = document.getElementById("lic-status-filter").value;
+      const now = Date.now();
+      const container = document.getElementById("lic-list");
+
+      const entries = Object.entries(allLicenses)
+        .sort((a, b) => new Date(b[1].created_at || 0) - new Date(a[1].created_at || 0))
+        .filter(([key, val]) => {
+          const st = getLicenseState(val, now);
+          if (statusFilter === "ACTIVE" && (st.isLocked || st.isExpired)) return false;
+          if (statusFilter === "EXPIRING" && !st.isExpiring) return false;
+          if (statusFilter === "EXPIRED" && (st.isLocked || !st.isExpired)) return false;
+          if (statusFilter === "LOCKED" && !st.isLocked) return false;
+
+          if (!kw) return true;
+          const devs = Object.values(val.devices || {}).join(" ").toLowerCase();
+          return key.toLowerCase().includes(kw) ||
+                 String(val.tenant_id || "").toLowerCase().includes(kw) ||
+                 String(val.client_name || "").toLowerCase().includes(kw) ||
+                 String(val.note || "").toLowerCase().includes(kw) ||
+                 devs.includes(kw);
+        });
+
+      document.getElementById("lic-count").textContent = entries.length;
+      if (!entries.length) {
+        container.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 bg-white rounded-2xl border border-dashed border-slate-300">Không có key nào khớp bộ lọc.</div>`;
+        return;
+      }
+
+      container.innerHTML = entries.map(([key, lic]) => {
+        const st = getLicenseState(lic, now);
+        const devices = lic.devices || {};
+        const devSlots = Object.entries(devices);
+
+        const badge = st.isLocked
+          ? `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-extrabold">Đã khóa</span>`
+          : st.isExpired
+            ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-extrabold">Hết hạn</span>`
+            : st.isExpiring
+              ? `<span class="px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200 text-[10px] font-extrabold">Sắp hết (${st.daysLeft}d)</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">Còn ${st.daysLeft} ngày</span>`;
+
+        const devHtml = devSlots.length
+          ? devSlots.map(([slot, devId]) => `
+              <div class="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                <span class="font-mono text-[11px] text-slate-600 truncate">${escapeHtml(slot)}: ${escapeHtml(devId)}</span>
+                <button type="button" onclick="window.removeDevice('${escapeHtml(key)}','${escapeHtml(slot)}')" class="text-rose-500 hover:text-rose-700 ml-2 shrink-0" title="Gỡ máy">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>`).join("")
+          : `<p class="text-[11px] text-slate-400 italic">Chưa có thiết bị kích hoạt</p>`;
+
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm hover:border-emerald-200 transition flex flex-col">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <code class="text-sm font-black text-emerald-700 select-all">${escapeHtml(key)}</code>
+                  ${badge}
+                </div>
+                <p class="text-slate-900 font-bold text-sm mt-1">
+                  ${escapeHtml(lic.client_name || "Chưa đặt tên")}
+                  ${lic.tenant_id ? `<span class="ml-1 px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 font-mono text-[10px] font-bold">${escapeHtml(lic.tenant_id)}</span>` : ""}
+                </p>
+                ${lic.note ? `<p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(lic.note)}</p>` : ""}
+                <p class="text-[11px] text-slate-500 font-mono mt-1">
+                  HSD: <strong class="text-slate-700">${lic.expires_at ? new Date(lic.expires_at).toLocaleDateString("vi-VN") : "--"}</strong> • Máy: <strong class="text-slate-700">${devSlots.length}/${lic.max_devices || 1}</strong>
+                </p>
+              </div>
+              <button type="button" onclick="window.copyKey('${escapeHtml(key)}')" class="w-9 h-9 shrink-0 rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 text-slate-500 transition" title="Sao chép key">
+                <i class="fa-regular fa-copy"></i>
+              </button>
+            </div>
+
+            <div class="space-y-1.5 flex-1">${devHtml}</div>
+
+            <div class="flex flex-wrap gap-1.5 pt-2.5 border-t border-slate-100">
+              <button type="button" onclick="window.extendKey('${escapeHtml(key)}', 30)" class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px] transition">+30 ngày</button>
+              <button type="button" onclick="window.extendKeyCustom('${escapeHtml(key)}')" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] transition">Gia hạn</button>
+              <button type="button" onclick="window.editMaxDevices('${escapeHtml(key)}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition">Số máy</button>
+              <button type="button" onclick="window.toggleKey('${escapeHtml(key)}', ${lic.is_active === false})" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-[11px] transition">
+                ${lic.is_active === false ? "Mở khóa" : "Khóa"}
+              </button>
+              <button type="button" onclick="window.deleteKey('${escapeHtml(key)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] ml-auto transition">Xóa</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    window.copyKey = async (key) => {
+      try {
+        await navigator.clipboard.writeText(key);
+        showToast("Đã copy: " + key);
+      } catch {
+        window.prompt("Sao chép key:", key);
+      }
+    };
+
+    window.extendKey = async (key, days) => {
+      const lic = allLicenses[key];
+      if (!lic) return;
+      const now = Date.now();
+      const base = Math.max(now, lic.expires_at ? new Date(lic.expires_at).getTime() : now);
+      await update(ref(db, `licenses/${key}`), {
+        expires_at: new Date(base + days * 86400000).toISOString(),
+        is_active: true
+      });
+      showToast(`Đã gia hạn +${days} ngày`);
+    };
+
+    window.extendKeyCustom = async (key) => {
+      const raw = prompt("Nhập số ngày muốn gia hạn thêm:", "15");
+      if (raw === null) return;
+      const days = Number(raw);
+      if (!Number.isFinite(days) || days <= 0) {
+        showToast("Số ngày không hợp lệ!", true);
+        return;
+      }
+      await window.extendKey(key, Math.floor(days));
+    };
+
+    window.editMaxDevices = async (key) => {
+      const lic = allLicenses[key];
+      if (!lic) return;
+      const current = Number(lic.max_devices || 1);
+      const raw = prompt(`Nhập số máy tối đa cho key ${key}:`, String(current));
+      if (raw === null) return;
+      const maxDevices = Number(raw);
+      if (!Number.isFinite(maxDevices) || maxDevices < 1) {
+        showToast("Số máy phải >= 1!", true);
+        return;
+      }
+      await update(ref(db, `licenses/${key}`), { max_devices: Math.floor(maxDevices) });
+      showToast("Đã cập nhật số máy tối đa");
+    };
+
+    window.toggleKey = async (key, nextActive) => {
+      const active = Boolean(nextActive);
+      await update(ref(db, `licenses/${key}`), { is_active: active });
+      const lic = allLicenses[key];
+      const tid = normalizeTenantId(lic?.tenant_id || "");
+      if (tid) {
+        const metaRef = ref(db, `tenants/${tid}/meta`);
+        const metaSnap = await get(metaRef);
+        if (metaSnap.exists()) {
+          await update(metaRef, { status: active ? "ACTIVE" : "LOCKED" });
+        }
+      }
+      showToast(active ? "Đã mở khóa key" : "Đã khóa key");
+    };
+
+    window.removeDevice = async (key, slot) => {
+      if (!confirm(`Gỡ thiết bị ${slot} khỏi key ${key}?`)) return;
+      await remove(ref(db, `licenses/${key}/devices/${slot}`));
+      showToast("Đã gỡ thiết bị");
+    };
+
+    window.deleteKey = async (key) => {
+      if (!confirm(`Xóa vĩnh viễn key ${key}?`)) return;
+      await remove(ref(db, `licenses/${key}`));
+      showToast("Đã xóa key");
+    };
+
+    document.getElementById("export-csv-btn").addEventListener("click", () => {
+      const rows = [["Key", "TenantId", "Client", "Note", "IsActive", "MaxDevices", "UsedDevices", "CreatedAt", "ExpiresAt"]];
+      Object.entries(allLicenses).forEach(([key, lic]) => {
+        const used = Object.keys(lic.devices || {}).length;
+        rows.push([
+          key,
+          lic.tenant_id || "",
+          lic.client_name || "",
+          lic.note || "",
+          lic.is_active === false ? "false" : "true",
+          lic.max_devices || 1,
+          used,
+          lic.created_at || "",
+          lic.expires_at || ""
+        ]);
+      });
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `MotorEnt_Licenses_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
 </body>
 </html>
